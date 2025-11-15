@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Signup for ID</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+body { font-family:'Roboto',sans-serif; background:#f0f2f5; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+.container { background:white; padding:40px 30px; border-radius:15px; box-shadow:0 10px 30px rgba(0,0,0,0.1); width:450px; }
+h2 { text-align:center; margin-bottom:25px; color:#1877f2; font-size:28px; }
+input, button { width:100%; padding:12px 15px; margin:8px 0 15px 0; border-radius:8px; font-size:15px; border:1px solid #ccd0d5; }
+input:focus { border-color:#1877f2; outline:none; }
+button { border:none; color:white; background:#1877f2; font-weight:500; cursor:pointer; }
+button:hover { background:#165ecf; }
+label { display:block; margin-top:10px; font-weight:500; color:#1c1e21; }
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h2>Signup for ID</h2>
+
+  <input type="email" id="email" placeholder="Email" required readonly>
+  <input type="text" id="name" placeholder="Full Name" required>
+  <input type="text" id="position" placeholder="Position" required>
+  <input type="text" id="idNumber" placeholder="ID Number" required>
+  <input type="date" id="dateHired" required>
+  <input type="text" id="phone" placeholder="Phone Number" required>
+  <input type="text" id="homeAddress" placeholder="Home Address" required>
+  <input type="text" id="emergencyContactName" placeholder="Emergency Contact Name" required>
+  <input type="text" id="emergencyContactPhone" placeholder="Emergency Contact Phone" required>
+
+  <label>Profile Picture:</label>
+  <input type="file" id="profilePic">
+
+  <label>Signature:</label>
+  <input type="file" id="signaturePic">
+
+  <button onclick="signup()">Sign Up</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-storage.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAkNuL92de71JushhGxV3kiuwAyWBSpQrc",
+  authDomain: "myprojectforid123.firebaseapp.com",
+  projectId: "myprojectforid123",
+  storageBucket: "myprojectforid123.appspot.com",   // FIXED
+  messagingSenderId: "663192356074",
+  appId: "1:663192356074:web:71dca1442b2231c9ff4393",
+  measurementId: "G-1LBD6503BJ"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+// Admin email
+const adminEmail = "juliusohinaacebo@gmail.com";
+
+// Prefill email sent from index.html
+const prefillEmail = localStorage.getItem("prefillEmail");
+if (prefillEmail) {
+    document.getElementById("email").value = prefillEmail;
+    localStorage.removeItem("prefillEmail");
+}
+
+// Upload File Function
+async function uploadFile(file, folder, email) {
+    if (!file) return "";
+    const storageRef = ref(storage, `${folder}/${email}_${file.name}`);
+    await uploadBytes(storageRef, file);
+    return await getDownloadURL(storageRef);
+}
+
+window.signup = async () => {
+    const email = document.getElementById("email").value.trim().toLowerCase();
+    const profileFile = document.getElementById("profilePic").files[0];
+    const signatureFile = document.getElementById("signaturePic").files[0];
+
+    const profilePicURL = await uploadFile(profileFile, "profilePics", email);
+    const signaturePicURL = await uploadFile(signatureFile, "signatures", email);
+
+    await setDoc(doc(db, "users", email), {
+        email,
+        name: document.getElementById("name").value.trim(),
+        position: document.getElementById("position").value.trim(),
+        idNumber: document.getElementById("idNumber").value.trim(),
+        dateHired: document.getElementById("dateHired").value,
+        phone: document.getElementById("phone").value.trim(),
+        homeAddress: document.getElementById("homeAddress").value.trim(),
+        emergencyContactName: document.getElementById("emergencyContactName").value.trim(),
+        emergencyContactPhone: document.getElementById("emergencyContactPhone").value.trim(),
+        profilePic: profilePicURL,
+        signaturePic: signaturePicURL,
+        createdAt: new Date()
+    });
+
+    localStorage.setItem("currentUser", email);
+
+    if (email === adminEmail) window.location.href = "view.html";
+    else window.location.href = "profile.html";
+};
+</script>
+</body>
+</html>

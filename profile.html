@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Profile</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+body { font-family:'Roboto',sans-serif; background:#f0f2f5; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+.container { background:white; padding:40px; border-radius:15px; box-shadow:0 4px 20px rgba(0,0,0,0.1); width:450px; }
+h2 { text-align:center; margin-bottom:20px; color:#1877f2; }
+p { margin:8px 0; color:#1c1e21; font-size:15px; }
+button { width:100%; padding:10px; margin-top:15px; background:#1877f2; border:none; color:white; border-radius:8px; cursor:pointer; font-size:16px; font-weight:500; }
+button:hover { background:#165ecf; }
+img { max-width:140px; border-radius:10px; display:block; margin:10px auto; }
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h2>Profile</h2>
+  <div id="profileInfo">Loading...</div>
+  <button onclick="editProfile()">Edit Profile</button>
+  <button onclick="signOutUser()">Sign Out</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAkNuL92de71JushhGxV3kiuwAyWBSpQrc",
+  authDomain: "myprojectforid123.firebaseapp.com",
+  projectId: "myprojectforid123",
+  storageBucket: "myprojectforid123.appspot.com",   // FIXED
+  messagingSenderId: "663192356074",
+  appId: "1:663192356074:web:71dca1442b2231c9ff4393",
+  measurementId: "G-1LBD6503BJ"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const currentEmail = localStorage.getItem("currentUser");
+const profileContainer = document.getElementById("profileInfo");
+
+if (!currentEmail) {
+    window.location.href = "index.html";
+}
+
+// Load User Profile
+(async () => {
+    const userRef = doc(db, "users", currentEmail);
+    const snap = await getDoc(userRef);
+
+    if (!snap.exists()) {
+        profileContainer.innerHTML = "User not found";
+        return;
+    }
+
+    const user = snap.data();
+    profileContainer.innerHTML = "";
+
+    if (user.profilePic)
+        profileContainer.innerHTML += `<img src="${user.profilePic}" alt="Profile Picture">`;
+
+    if (user.signaturePic)
+        profileContainer.innerHTML += `<img src="${user.signaturePic}" alt="Signature">`;
+
+    for (const key in user) {
+        if (["profilePic", "signaturePic", "createdAt"].includes(key)) continue;
+        profileContainer.innerHTML += `<p><strong>${key}:</strong> ${user[key]}</p>`;
+    }
+})();
+
+window.editProfile = () => {
+    window.location.href = "signup.html";
+};
+
+window.signOutUser = () => {
+    localStorage.removeItem("currentUser");
+    window.location.href = "index.html";
+};
+</script>
+</body>
+</html>

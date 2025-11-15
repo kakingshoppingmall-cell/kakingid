@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
+<style>
+body { 
+    font-family:'Roboto',sans-serif; 
+    background:#f0f2f5; 
+    padding:30px; 
+}
+h1 { 
+    text-align:center; 
+    margin-bottom:20px; 
+    color:#1877f2; 
+    font-size:32px; 
+}
+table { 
+    width:100%; 
+    border-collapse:collapse; 
+    background:white; 
+    border-radius:12px; 
+    overflow:hidden; 
+    box-shadow:0 10px 30px rgba(0,0,0,0.1); 
+}
+thead th { 
+    background:#1877f2; 
+    color:white; 
+    padding:12px; 
+    text-transform:uppercase; 
+    font-weight:500; 
+    font-size:14px;
+}
+tbody td { 
+    padding:12px; 
+    text-align:center; 
+    vertical-align:middle; 
+    color:#1c1e21; 
+    font-size:14px;
+}
+tr:nth-child(even){ background:#f9f9f9; }
+tr:hover { background:#e9f0ff; }
+
+img { 
+    width:50px; 
+    height:50px; 
+    border-radius:8px; 
+    object-fit:cover; 
+    cursor:pointer; 
+    transition:0.3s; 
+}
+img:hover { transform:scale(1.1); }
+
+button { 
+    padding:6px 12px; 
+    margin:2px 0; 
+    border:none; 
+    border-radius:6px; 
+    cursor:pointer; 
+    font-weight:500; 
+}
+.deleteBtn { background:#e53935; color:white; }
+.deleteBtn:hover { background:#c62828; }
+
+.logoutBtn { 
+    margin-top:25px; 
+    width:200px; 
+    background:#1877f2; 
+    color:white; 
+}
+.logoutBtn:hover { 
+    background:#165ecf; 
+    transform: translateY(-2px); 
+}
+</style>
+</head>
+
+<body>
+
+<h1>User Information</h1>
+
+<div style="overflow-x:auto;">
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Email</th>
+<th>Name</th>
+<th>Position</th>
+<th>Profile</th>
+<th>Signature</th>
+<th>ID Number</th>
+<th>Date Hired</th>
+<th>Phone</th>
+<th>Home Address</th>
+<th>Emergency Contact</th>
+<th>Emergency Phone</th>
+<th>Barcode</th>
+</tr>
+</thead>
+<tbody id="userTable"></tbody>
+</table>
+</div>
+
+<div style="text-align:center;">
+<button class="logoutBtn" onclick="logout()">Logout</button>
+</div>
+
+<!-- FIREBASE SCRIPT -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import { getFirestore, collection, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+/* 🔥 FIXED FIREBASE CONFIG */
+const firebaseConfig = {
+  apiKey: "AIzaSyAkNuL92de71JushhGxV3kiuwAyWBSpQrc",
+  authDomain: "myprojectforid123.firebaseapp.com",
+  projectId: "myprojectforid123",
+  storageBucket: "myprojectforid123.appspot.com",   // FIXED BUCKET ✔
+  messagingSenderId: "663192356074",
+  appId: "1:663192356074:web:71dca1442b2231c9ff4393",
+  measurementId: "G-1LBD6503BJ"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* 🔒 ADMIN CHECK */
+const adminEmail = "juliusohinaacebo@gmail.com";
+const currentEmail = localStorage.getItem("currentUser");
+
+if (currentEmail !== adminEmail) {
+    alert("Access denied!");
+    window.location.href = "index.html";
+}
+
+const tableBody = document.getElementById("userTable");
+
+/* 📌 LOAD USERS */
+async function loadUsers() {
+    const snapshot = await getDocs(collection(db, "users"));
+    tableBody.innerHTML = "";
+
+    let index = 0;
+
+    snapshot.forEach(userSnap => {
+        const user = userSnap.data();
+        const id = userSnap.id;
+
+        const profileImg = user.profilePic 
+            ? `<a href="${user.profilePic}" target="_blank"><img src="${user.profilePic}"></a>`
+            : "No Image";
+
+        const signatureImg = user.signaturePic
+            ? `<a href="${user.signaturePic}" target="_blank"><img src="${user.signaturePic}"></a>`
+            : "No Image";
+
+        const barcodeId = "barcode" + index;
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+        <td><button class="deleteBtn" onclick="deleteUser('${id}')">Delete</button></td>
+        <td>${user.email || ""}</td>
+        <td>${user.name || ""}</td>
+        <td>${user.position || ""}</td>
+        <td>${profileImg}</td>
+        <td>${signatureImg}</td>
+        <td>${user.idNumber || ""}</td>
+        <td>${user.dateHired || ""}</td>
+        <td>${user.phone || ""}</td>
+        <td>${user.homeAddress || ""}</td>
+        <td>${user.emergencyContactName || ""}</td>
+        <td>${user.emergencyContactPhone || ""}</td>
+        <td><svg id="${barcodeId}"></svg></td>
+        `;
+
+        tableBody.appendChild(row);
+
+        JsBarcode(`#${barcodeId}`, user.idNumber || "NA", {
+            format: "CODE128",
+            width: 2,
+            height: 40,
+            displayValue: false
+        });
+
+        index++;
+    });
+}
+
+/* ❌ DELETE USER */
+window.deleteUser = async (id) => {
+    if (confirm("Delete this user?")) {
+        await deleteDoc(doc(db, "users", id));
+        loadUsers();
+    }
+};
+
+/* 🚪 LOGOUT */
+window.logout = () => {
+    localStorage.removeItem("currentUser");
+    window.location.href = "index.html";
+};
+
+loadUsers();
+</script>
+
+</body>
+</html>

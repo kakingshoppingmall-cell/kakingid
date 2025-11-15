@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sign In</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body { font-family:'Roboto',sans-serif; background:#f0f2f5; display:flex; justify-content:center; align-items:center; height:100vh; }
+.container { background:white; padding:40px; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.1); width:350px; }
+h2 { text-align:center; margin-bottom:20px; color:#1877f2; }
+input { width:100%; padding:12px; margin:10px 0; border:1px solid #ccd0d5; border-radius:8px; font-size:15px; transition: border 0.3s; }
+input:focus { border-color:#1877f2; outline:none; }
+button { width:100%; padding:12px; margin-top:10px; background:#1877f2; border:none; color:white; border-radius:8px; cursor:pointer; font-size:16px; font-weight:500; transition: background 0.3s, transform 0.2s; }
+button:hover { background:#165ecf; transform: translateY(-2px); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Sign In</h2>
+  <input type="email" id="email" placeholder="Enter your Gmail" required>
+  <button onclick="signin()">Sign In</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import { getFirestore, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAkNuL92de71JushhGxV3kiuwAyWBSpQrc",
+  authDomain: "myprojectforid123.firebaseapp.com",
+  projectId: "myprojectforid123",
+  storageBucket: "myprojectforid123.firebasestorage.app",
+  messagingSenderId: "663192356074",
+  appId: "1:663192356074:web:71dca1442b2231c9ff4393",
+  measurementId: "G-1LBD6503BJ"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const adminEmail = "juliusohinaacebo@gmail.com";
+
+window.signin = async () => {
+    const email = document.getElementById("email").value.trim().toLowerCase();
+    console.log("Signing in:", email);
+
+    if(!email.endsWith("@gmail.com")) {
+        alert("Email must be a Gmail account!");
+        return;
+    }
+
+    if(email === adminEmail){
+        console.log("Admin detected, redirecting to view.html");
+        localStorage.setItem("currentUser", email);
+        window.location.href = "view.html";
+        return;
+    }
+
+    try {
+        const usersRef = collection(db,"users");
+        const q = query(usersRef, where("email","==",email));
+        const querySnapshot = await getDocs(q);
+
+        if(!querySnapshot.empty){
+            console.log("Existing user, redirecting to profile.html");
+            localStorage.setItem("currentUser", email);
+            window.location.href = "profile.html";
+        } else {
+            console.log("New user, redirecting to signup.html");
+            localStorage.setItem("prefillEmail", email);
+            window.location.href = "signup.html";
+        }
+    } catch (err) {
+        console.error("Error querying Firestore:", err);
+        alert("Failed to connect to Firestore. Check console for details.");
+    }
+};
+</script>
+</body>
+</html>
